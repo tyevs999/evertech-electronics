@@ -18,6 +18,36 @@ and applicable legal requirements before publishing a real store. Add an
 approved payment provider, order handling, privacy disclosures, returns policy,
 and customer support details before accepting orders.
 
+## Database foundation
+
+[`database-schema.sql`](./database-schema.sql) is a PostgreSQL 13+ starting
+schema for a business based on Vancouver Island, British Columbia. It defaults
+the company address to Canada/BC and the operating currency to CAD, and covers
+catalog and inventory, vendors and purchasing, customers and sales, invoices
+and payments, tax records, expenses, double-entry bookkeeping, and payroll.
+It is not connected to this static prototype; the shopping bag remains
+browser-only and checkout remains disabled.
+
+Configure separate Canada Revenue Agency GST and B.C. PST jurisdictions and
+effective-dated rates in `tax_jurisdictions` and `tax_rates`; determine tax by
+place of supply and product taxability rather than applying one rate to every
+order. B.C. PST is generally 7% on taxable goods, with exceptions. See the
+[CRA GST/HST rate and place-of-supply guidance](https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/gst-hst-businesses/charge-collect-which-rate.html)
+and the [B.C. PST guidance](https://www2.gov.bc.ca/gov/content/taxes/sales-taxes/pst).
+Payroll records support tracking calculated deductions and remittances; they do
+not calculate Canadian income tax, CPP, EI, or B.C. employer health tax.
+
+Before using it for live operations, have a qualified accountant and
+payroll/tax professional review the chart of accounts, registrations, filing
+periods, and local rules. Implement access controls, audit trails, backups,
+retention rules, and transactional posting. Do not store payment-card data or
+unencrypted employee tax/bank details in this database. Application code must
+also ensure posted journal entries balance and that invoice, order, inventory,
+and payroll totals reconcile; those cross-row rules cannot be guaranteed by
+these basic table constraints alone.
+Encrypt tax-registration values before storing them in `tax_registrations`;
+manage encryption keys outside the database.
+
 Security-lab products are presented for education and testing devices or systems
 with explicit authorization. The storefront does not provide operational
 instructions for unauthorized access.
