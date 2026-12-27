@@ -7,8 +7,12 @@ computers, and responsible security-lab learning gear.
 
 Open `index.html` in a browser, or serve this directory with any static file
 server. Product filtering, search, sorting, and the sample shopping bag run
-entirely in the browser. Checkout is intentionally disabled; this project does
-not collect payments or orders.
+entirely in the browser. The storefront now has 40 sample SKUs and detailed
+product dialogs with specifications, package notes, build ideas, compatibility
+guidance, and three representative gallery images per product. The gallery
+photos are illustrative stock imagery, not exact supplier product photography.
+Checkout is intentionally disabled; this project does not collect payments or
+orders.
 
 ## Before launch
 
@@ -24,9 +28,30 @@ and customer support details before accepting orders.
 schema for a business based on Vancouver Island, British Columbia. It defaults
 the company address to Canada/BC and the operating currency to CAD, and covers
 catalog and inventory, vendors and purchasing, customers and sales, invoices
-and payments, tax records, expenses, double-entry bookkeeping, and payroll.
+and payments, multi-image product media with attribution/license metadata, tax
+records, expenses, double-entry bookkeeping, and payroll.
 It is not connected to this static prototype; the shopping bag remains
 browser-only and checkout remains disabled.
+
+## Production feature roadmap
+
+The current site is still a static prototype. The next steps, in dependency
+order, are:
+
+1. Connect the catalog and `product_images` gallery to PostgreSQL; add a
+   protected admin workflow for verified products, supplier-approved photos,
+   SKUs, pricing, and stock.
+2. Add hosted payment checkout, idempotent payment webhooks, order confirmation,
+   shipping selection, cancellations, refunds, and fulfillment status.
+3. Connect inventory movements to sales, receiving, purchase orders, returns,
+   and low-stock alerts; add customer order history and support workflows.
+4. Configure Canadian tax by place of supply and product class, and verify
+   GST/PST registration, invoice presentation, and filing behavior with a
+   qualified professional.
+5. Integrate bookkeeping and Canadian payroll providers; do not calculate
+   statutory tax, CPP, or EI obligations in the storefront.
+6. Add automated browser/API tests, role-based access, backups and restore
+   drills, monitoring, privacy retention controls, and an operational runbook.
 
 Configure separate Canada Revenue Agency GST and B.C. PST jurisdictions and
 effective-dated rates in `tax_jurisdictions` and `tax_rates`; determine tax by

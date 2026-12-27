@@ -7,6 +7,7 @@
     <meta name="description" content="Microcontrollers, maker boards, and responsible security-lab gear, curated for your next build.">
     <title>Evertech Electronics — Make something real</title>
     <link rel="stylesheet" href="styles.css">
+    <script src="catalog.js" defer></script>
     <script src="app.js" defer></script>
   </head>
   <body>
@@ -97,10 +98,12 @@
         </div>
         <div class="shop-controls">
           <div class="filter-list" role="group" aria-label="Filter products">
-            <button class="filter-button active" type="button" data-filter="all" aria-pressed="true">All gear <span>08</span></button>
-            <button class="filter-button" type="button" data-filter="microcontrollers" aria-pressed="false">Microcontrollers</button>
-            <button class="filter-button" type="button" data-filter="single-board computers" aria-pressed="false">Single-board computers</button>
-            <button class="filter-button" type="button" data-filter="security lab" aria-pressed="false">Security lab</button>
+            <button class="filter-button active" type="button" data-filter="all" aria-pressed="true">All gear <span id="all-count">40</span></button>
+            <button class="filter-button" type="button" data-filter="microcontrollers" aria-pressed="false">Microcontrollers <span data-filter-count="microcontrollers"></span></button>
+            <button class="filter-button" type="button" data-filter="single-board computers" aria-pressed="false">Single-board computers <span data-filter-count="single-board computers"></span></button>
+            <button class="filter-button" type="button" data-filter="components" aria-pressed="false">Components <span data-filter-count="components"></span></button>
+            <button class="filter-button" type="button" data-filter="tools" aria-pressed="false">Tools <span data-filter-count="tools"></span></button>
+            <button class="filter-button" type="button" data-filter="security lab" aria-pressed="false">Security lab <span data-filter-count="security lab"></span></button>
           </div>
           <label class="sort-label">Sort by
             <select id="sort-products" aria-label="Sort products">
@@ -112,7 +115,7 @@
         </div>
         <div class="product-grid" id="product-grid" aria-live="polite"></div>
         <p class="empty-state" id="empty-state" hidden>No gear found. Try a different search or category.</p>
-        <p class="catalog-note">Sample catalog and prices shown for the storefront prototype. Confirm product availability, specifications, pricing, shipping, and legal requirements before taking orders.</p>
+        <p class="catalog-note"><strong id="catalog-count">40</strong> sample SKUs · CAD sample prices · product details and imagery are illustrative, not live stock or verified supplier photography. Confirm exact model, package contents, compatibility, availability, pricing, shipping, and legal requirements before accepting orders.</p>
       </section>
 
       <section class="ethics-banner" id="about">
@@ -128,6 +131,16 @@
       <div class="footer-links"><a href="#shop">Shop</a><a href="#about">Responsible use</a><a href="mailto:hello@evertechelectronics.com">Contact</a></div>
       <small>© 2026 Evertech Electronics · Storefront prototype</small>
     </footer>
+
+    <dialog class="product-dialog" id="product-dialog" aria-labelledby="product-dialog-title">
+      <div class="detail-panel">
+        <div class="detail-dialog-heading">
+          <p class="eyebrow">PRODUCT FIELD GUIDE</p>
+          <button class="icon-button" id="product-close" type="button" aria-label="Close product details">×</button>
+        </div>
+        <div id="product-detail"></div>
+      </div>
+    </dialog>
 
     <dialog class="cart-dialog" id="cart-dialog" aria-labelledby="cart-title">
       <div class="cart-panel">

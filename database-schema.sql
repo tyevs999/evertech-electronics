@@ -56,6 +56,28 @@ CREATE TABLE product_variants (
     created_at timestamptz NOT NULL DEFAULT now()
 );
 
+CREATE TABLE product_images (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    variant_id uuid NOT NULL REFERENCES product_variants(id),
+    image_url text NOT NULL,
+    alt_text text NOT NULL,
+    caption text,
+    image_type text NOT NULL DEFAULT 'photo' CHECK (image_type IN (
+        'photo', 'detail', 'in_use', 'diagram', 'packaging'
+    )),
+    creator text,
+    source_url text,
+    license_name text,
+    license_url text,
+    display_order integer NOT NULL DEFAULT 0 CHECK (display_order >= 0),
+    is_primary boolean NOT NULL DEFAULT false,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    UNIQUE (variant_id, display_order)
+);
+
+CREATE UNIQUE INDEX product_images_one_primary_per_variant
+    ON product_images (variant_id) WHERE is_primary;
+
 CREATE TABLE customers (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     email text,
