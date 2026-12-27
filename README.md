@@ -37,6 +37,15 @@ and the [B.C. PST guidance](https://www2.gov.bc.ca/gov/content/taxes/sales-taxes
 Payroll records support tracking calculated deductions and remittances; they do
 not calculate Canadian income tax, CPP, EI, or B.C. employer health tax.
 
+Every insert, update, and delete on the schema's application tables records a
+full row snapshot in `record_versions`; no automatic history purge is included.
+Set the trusted session variable `app.actor_id` for each authenticated
+application transaction so the version history can identify the actor. Run the
+application under a non-owner database role and do not grant it update, delete,
+or truncate access to `record_versions`. Snapshots can contain personal and
+payroll data, so restrict access and define a retention/deletion process that
+meets applicable privacy and recordkeeping requirements.
+
 Before using it for live operations, have a qualified accountant and
 payroll/tax professional review the chart of accounts, registrations, filing
 periods, and local rules. Implement access controls, audit trails, backups,

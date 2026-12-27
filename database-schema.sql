@@ -534,3 +534,103 @@ CREATE INDEX sales_orders_customer_date_idx ON sales_orders (customer_id, placed
 CREATE INDEX sales_invoices_customer_status_idx ON sales_invoices (customer_id, status);
 CREATE INDEX vendor_bills_due_idx ON vendor_bills (due_date, status);
 CREATE INDEX payroll_runs_period_idx ON payroll_runs (period_start, period_end);
+
+-- Each mutation writes a full row snapshot so prior values survive updates and deletes.
+CREATE TABLE record_versions (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    schema_name text NOT NULL,
+    table_name text NOT NULL,
+    record_key jsonb NOT NULL,
+    operation text NOT NULL CHECK (operation IN ('INSERT', 'UPDATE', 'DELETE')),
+    row_data jsonb NOT NULL,
+    changed_by text NOT NULL,
+    changed_at timestamptz NOT NULL DEFAULT clock_timestamp()
+);
+
+CREATE INDEX record_versions_lookup_idx
+    ON record_versions (schema_name, table_name, record_key, id DESC);
+
+REVOKE UPDATE, DELETE, TRUNCATE ON evertech.record_versions FROM PUBLIC;
+
+CREATE FUNCTION capture_record_version()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, evertech
+AS $$
+DECLARE
+    row_snapshot jsonb;
+    row_key jsonb := '{}'::jsonb;
+    key_column text;
+    actor text;
+BEGIN
+    IF TG_OP = 'DELETE' THEN
+        row_snapshot := to_jsonb(OLD);
+    ELSE
+        row_snapshot := to_jsonb(NEW);
+    END IF;
+
+    FOREACH key_column IN ARRAY TG_ARGV LOOP
+        row_key := row_key || jsonb_build_object(key_column, row_snapshot -> key_column);
+    END LOOP;
+
+    actor := COALESCE(NULLIF(current_setting('app.actor_id', true), ''), current_user);
+    INSERT INTO evertech.record_versions (
+        schema_name, table_name, record_key, operation, row_data, changed_by
+    ) VALUES (
+        TG_TABLE_SCHEMA, TG_TABLE_NAME, row_key, TG_OP, row_snapshot, actor
+    );
+
+    IF TG_OP = 'DELETE' THEN
+        RETURN OLD;
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION evertech.capture_record_version() FROM PUBLIC;
+
+-- Install row-version triggers on every application table with a primary key.
+DO $$
+DECLARE
+    target_table record;
+    primary_key_columns text[];
+    trigger_arguments text;
+BEGIN
+    FOR target_table IN
+        SELECT c.oid AS table_oid, c.relname AS table_name
+        FROM pg_class AS c
+        JOIN pg_namespace AS n ON n.oid = c.relnamespace
+        WHERE n.nspname = 'evertech'
+          AND c.relkind = 'r'
+          AND c.relname <> 'record_versions'
+    LOOP
+        SELECT array_agg(a.attname ORDER BY key_column.ordinality)
+        INTO primary_key_columns
+        FROM pg_constraint AS pk
+        CROSS JOIN LATERAL unnest(pk.conkey) WITH ORDINALITY
+            AS key_column(attnum, ordinality)
+        JOIN pg_attribute AS a
+          ON a.attrelid = pk.conrelid
+         AND a.attnum = key_column.attnum
+        WHERE pk.conrelid = target_table.table_oid
+          AND pk.contype = 'p';
+
+        IF primary_key_columns IS NULL THEN
+            RAISE EXCEPTION 'Cannot enable row versioning on %.% without a primary key',
+                'evertech', target_table.table_name;
+        END IF;
+
+        SELECT string_agg(format('%L', column_name), ', ' ORDER BY ordinal)
+        INTO trigger_arguments
+        FROM unnest(primary_key_columns) WITH ORDINALITY
+            AS key_part(column_name, ordinal);
+
+        EXECUTE format(
+            'CREATE TRIGGER %I AFTER INSERT OR UPDATE OR DELETE ON %I.%I '
+            'FOR EACH ROW EXECUTE FUNCTION evertech.capture_record_version(%s)',
+            'capture_record_version', 'evertech', target_table.table_name, trigger_arguments
+        );
+    END LOOP;
+END;
+$$;
